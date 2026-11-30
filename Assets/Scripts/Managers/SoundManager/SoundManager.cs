@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -140,7 +141,7 @@ public class SoundManager : MonoBehaviour
     /// <summary>
     /// Removes entries with null speakers from the active speakers dictionary.
     /// </summary>
-    private void dictionaryCleanup()
+    private void DictionaryCleanup()
     {
         idsToRemove.Clear();
         foreach (var pair in activeSpeakersDictionary)
@@ -188,7 +189,7 @@ public class SoundManager : MonoBehaviour
         if (clip == null) { return default; } // we don't need to log this as it's already logged but we do need to prevent renting objects with null clips.
         if (data.Is3d && !position.HasValue && toFollow == null) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 3d audio but no position nor transform was passed into PlaySound(). Playing as 2D."); }
         if (!data.Is3d && (position.HasValue || toFollow != null)) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 2d audio but a position or a transform was passed into PlaySound(). Playing as 2d."); }
-        if (activeSpeakersDictionary.Count >= dictionaryCleanupThreshold){ dictionaryCleanup(); } // trying to find nulls in the dictionary.
+        if (activeSpeakersDictionary.Count >= dictionaryCleanupThreshold){ DictionaryCleanup(); } // trying to find nulls in the dictionary.
 
         GameObject speakerObject = PoolManager.Instance.Rent(audioSpeakerPrefab);
         AudioSource speaker = speakerObject.GetComponent<AudioSource>();
@@ -223,9 +224,9 @@ public class SoundManager : MonoBehaviour
             speaker.spatialBlend = 0f;
         }
         speaker.Play();
+        if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
-
     /// <summary>
     /// Basic error checks to make sure things are set up correctly.
     /// </summary>
@@ -265,6 +266,7 @@ public class SoundManager : MonoBehaviour
             if (category.HasValue && pair.Value.category != category.Value) continue; // Looks for the category to do a StopSoundByCategory type thing.
 
             pair.Value.speaker.Stop();
+            PoolManager.Instance.PutBack(pair.Value.speaker.gameObject);
             idsToRemove.Add(pair.Key);
         }
         Debug.Log($"Before: {activeSpeakersDictionary.Count}");
@@ -273,6 +275,19 @@ public class SoundManager : MonoBehaviour
             activeSpeakersDictionary.Remove(idsToRemove[i]);
         }
         Debug.Log($"After: {activeSpeakersDictionary.Count}");
+    }
+
+    // -- Coroutines -- //
+    private IEnumerator ReturnWhenDone(int id, AudioSource speaker)
+    {
+        float pitch = Mathf.Max(Mathf.Abs(speaker.pitch), 0.01f);
+        yield return new WaitForSeconds(speaker.clip.length / pitch);
+
+        // If Stop() already removed this entry, it's been handled.
+        if (!activeSpeakersDictionary.ContainsKey(id)) yield break;
+
+        activeSpeakersDictionary.Remove(id);
+        PoolManager.Instance.PutBack(speaker.gameObject);
     }
 
 }

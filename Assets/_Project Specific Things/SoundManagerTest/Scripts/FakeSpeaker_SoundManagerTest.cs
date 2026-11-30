@@ -21,6 +21,6 @@ public class FakeSpeaker_SoundManagerTest : MonoBehaviour
         float pitch = Mathf.Max(Mathf.Abs(source.pitch), 0.01f);
         yield return new WaitForSeconds(source.clip.length / pitch);
 
-        PoolManager.Instance.PutBack(gameObject);
+        PoolManager.Instance.PutBack(gameObject);        
     }
 }
