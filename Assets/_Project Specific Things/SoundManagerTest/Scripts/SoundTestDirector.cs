@@ -26,9 +26,8 @@ public class SoundTestDirector : MonoBehaviour
         for (int i = 0; i < 10; i++)
         {
             TestOne();
-            yield return new WaitForSeconds(UnityEngine.Random.Range(10, 20));
-            SoundManager.Instance.StopSound(musicData.Category);
-            
+            yield return new WaitForSeconds(Random.Range(10, 20));
+            SoundManager.Instance.StopSound(musicData.Category);            
         }
     }
 }

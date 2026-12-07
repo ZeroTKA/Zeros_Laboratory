@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -5,6 +6,15 @@ using UnityEngine.Audio;
 
 public class SoundManager : MonoBehaviour
 {
+    [System.Serializable]
+    private struct VolumeParam
+    {
+        public SoundData.SoundCategory category;
+        public string parameterName;
+    } // This is how we pair SoundCategories with their respective exposed Audio Mixer parameter.
+    [SerializeField] private VolumeParam[] volumeParams;
+    private readonly Dictionary<SoundData.SoundCategory, string> volumeParameters = new(); // Gets filled in during Awake().
+
     public static SoundManager Instance { get; private set; }
     [Header("Audio Mixer")]
     [Tooltip("The main Audio Mixer")]
@@ -46,6 +56,12 @@ public class SoundManager : MonoBehaviour
             return;
         }
         StartErrorChecking();
+
+        // Populate the dictionary with sound category , exposed parameter name so we can look it up later when SetVolume() is used.
+        foreach (var p in volumeParams)
+        {
+            volumeParameters[p.category] = p.parameterName;
+        }
     }
 
     // -- Main Methods -- //
@@ -227,6 +243,11 @@ public class SoundManager : MonoBehaviour
         if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
+    public void SetVolume()
+    {
+
+    }
+        
     /// <summary>
     /// Basic error checks to make sure things are set up correctly.
     /// </summary>

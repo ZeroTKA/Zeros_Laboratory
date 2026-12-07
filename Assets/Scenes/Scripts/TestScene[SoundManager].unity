@@ -254,6 +254,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f47b9e970ba5e54c998dc8a36c94618, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoundManager
+  volumeParams:
+  - category: 0
+    parameterName: AmbienceVolume
+  - category: 1
+    parameterName: GameVolume
+  - category: 2
+    parameterName: MusicVolume
+  - category: 3
+    parameterName: UIVolume
+  - category: 4
+    parameterName: VoiceVolume
   audioMixer: {fileID: 24100000, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
   masterGroup: {fileID: 24300002, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
   uiGroup: {fileID: 3057315437675384327, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
@@ -261,6 +272,7 @@ MonoBehaviour:
   musicGroup: {fileID: -1398251392794912374, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
   ambienceGroup: {fileID: 2141656142599725227, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
   voiceGroup: {fileID: -2738159564724839974, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
+  dictionaryCleanupThreshold: 40
   audioSpeakerPrefab: {fileID: 9107851009707513860, guid: 5c3c5606a3bcbc543b75f24af6a2e193, type: 3}
 --- !u!1 &345905532
 GameObject:
