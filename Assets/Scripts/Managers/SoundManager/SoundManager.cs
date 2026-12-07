@@ -243,9 +243,14 @@ public class SoundManager : MonoBehaviour
         if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
-    public void SetVolume()
+    public void SetVolume(SoundData.SoundCategory category, float sliderValue)
     {
-
+        if (!volumeParameters.TryGetValue(category, out string parameterName))
+        {
+            Debug.LogError($"Whoa whoa whoa. We are trying to SetVolume for {category} but it's not in the dictionary. Is there no entry for volumeParams?");
+        }
+        float clamped = Mathf.Clamp(sliderValue, 0.0001f, 1f);
+        audioMixer.SetFloat(parameterName, Mathf.Log10(clamped) * 20f);
     }
         
     /// <summary>
