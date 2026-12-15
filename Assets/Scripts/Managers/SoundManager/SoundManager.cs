@@ -56,12 +56,7 @@ public class SoundManager : MonoBehaviour
             return;
         }
         StartErrorChecking();
-
-        // Populate the dictionary with sound category , exposed parameter name so we can look it up later when SetVolume() is used.
-        foreach (var p in volumeParams)
-        {
-            volumeParameters[p.category] = p.parameterName;
-        }
+        PairCategoryWithVolParameter();
     }
 
     // -- Main Methods -- //
@@ -193,6 +188,16 @@ public class SoundManager : MonoBehaviour
         }
     }
     /// <summary>
+    /// Populate the dictionary with sound category , exposed parameter name so we can look it up later when SetVolume() is used.
+    /// </summary>
+    private void PairCategoryWithVolParameter()
+    {
+        foreach (var p in volumeParams)
+        {
+            volumeParameters[p.category] = p.parameterName;
+        }
+    }
+    /// <summary>
     /// This is designed to be the single location for the logic for playing sound.
     /// </summary>
     /// <param name="data">The SoundData scriptable object that defines the clip, volume, pitch, and loop behavior.</param>
@@ -243,6 +248,11 @@ public class SoundManager : MonoBehaviour
         if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
+    /// <summary>
+    /// Sets a category's mixer volume from a 0-1 slider value (converted to decibels).
+    /// </summary>
+    /// <param name="category">The sound category whose mixer volume to change</param>
+    /// <param name="sliderValue">Linear slider value from 0 to 1. Clamped to a 0.0001 minimum and converted to decibels.</param>
     public void SetVolume(SoundData.SoundCategory category, float sliderValue)
     {
         if (!volumeParameters.TryGetValue(category, out string parameterName))

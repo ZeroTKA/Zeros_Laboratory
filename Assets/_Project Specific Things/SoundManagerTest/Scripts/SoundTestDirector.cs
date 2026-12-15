@@ -9,6 +9,7 @@ public class SoundTestDirector : MonoBehaviour
     void Start()
     {
         StartCoroutine(TestGiver());
+        
     }
 
     void TestOne() // testing SoundManager.Instance.PlaySound()
@@ -26,6 +27,7 @@ public class SoundTestDirector : MonoBehaviour
         for (int i = 0; i < 10; i++)
         {
             TestOne();
+            SoundManager.Instance.SetVolume(musicData.Category, Random.Range(.2f, 1));
             yield return new WaitForSeconds(Random.Range(10, 20));
             SoundManager.Instance.StopSound(musicData.Category);            
         }
