@@ -13,10 +13,14 @@ MonoBehaviour:
   m_Name: MusicData
   m_EditorClassIdentifier: Assembly-CSharp::SoundData
   _clips:
+  - {fileID: 8300000, guid: 51db2bfb2b314c44fb1d9c9c7445b75b, type: 3}
+  - {fileID: 8300000, guid: 897ed8c64f830214caa2e642174a1ae7, type: 3}
   - {fileID: 8300000, guid: ad92938ae9f7f5a4d967ebfee26e7a20, type: 3}
   - {fileID: 8300000, guid: 1c86cc31e8fbd7b44987f209a7a876fd, type: 3}
+  - {fileID: 8300000, guid: 67c8716c9ad389545830ca22ccf7b70f, type: 3}
   - {fileID: 8300000, guid: d4e5b97a79b1e2e499a5b7f843185213, type: 3}
   - {fileID: 8300000, guid: ef6ceee9c4046734b8030bd9f19e8628, type: 3}
+  - {fileID: 8300000, guid: 966d8b35a049b0d4fa72053d4abf7e91, type: 3}
   _category: 2
   _volume: 0.081
   _loop: 0

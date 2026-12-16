@@ -37,7 +37,7 @@ public class SoundManager : MonoBehaviour
     [SerializeField] int dictionaryCleanupThreshold = 40;
     [Tooltip("The prefab to be used as the Audio Source for sounds. Needs an AudioSource")]
     public GameObject audioSpeakerPrefab;
-    private readonly Dictionary<int, (AudioSource speaker, SoundData.SoundCategory category)> activeSpeakersDictionary = new();
+    private readonly Dictionary<int, (AudioSource speaker, SoundData.SoundCategory category, bool isPaused)> activeSpeakersDictionary = new();
     private int id = 1;
 
     private readonly List<int> idsToRemove = new();
@@ -215,7 +215,7 @@ public class SoundManager : MonoBehaviour
         GameObject speakerObject = PoolManager.Instance.Rent(audioSpeakerPrefab);
         AudioSource speaker = speakerObject.GetComponent<AudioSource>();
         SoundHandler handler = new(id);
-        activeSpeakersDictionary.Add(handler.Id, (speaker, data.Category));
+        activeSpeakersDictionary.Add(handler.Id, (speaker, data.Category,false));
         id++;
 
         // -- Data to assign
@@ -261,8 +261,7 @@ public class SoundManager : MonoBehaviour
         }
         float clamped = Mathf.Clamp(sliderValue, 0.0001f, 1f);
         audioMixer.SetFloat(parameterName, Mathf.Log10(clamped) * 20f);
-    }
-        
+    }        
     /// <summary>
     /// Basic error checks to make sure things are set up correctly.
     /// </summary>
@@ -316,8 +315,9 @@ public class SoundManager : MonoBehaviour
     // -- Coroutines -- //
     private IEnumerator ReturnWhenDone(int id, AudioSource speaker)
     {
-        float pitch = Mathf.Max(Mathf.Abs(speaker.pitch), 0.01f);
-        yield return new WaitForSeconds(speaker.clip.length / pitch);
+        yield return new WaitUntil(() =>
+                !activeSpeakersDictionary.TryGetValue(id, out var entry)  // checks if Stop() removed it
+                || (!speaker.isPlaying && !entry.isPaused && Application.isFocused)); // checks if it's paused.
 
         // If Stop() already removed this entry, it's been handled.
         if (!activeSpeakersDictionary.ContainsKey(id)) yield break;
