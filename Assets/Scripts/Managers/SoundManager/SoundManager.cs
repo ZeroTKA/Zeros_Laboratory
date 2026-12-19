@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.VisualScripting.Antlr3.Runtime;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -41,6 +42,7 @@ public class SoundManager : MonoBehaviour
     private int id = 1;
 
     private readonly List<int> idsToRemove = new();
+    private readonly List<int> idsToUpdate = new();
 
     // -- Specialty Methods -- //
     private void Awake()
@@ -127,6 +129,31 @@ public class SoundManager : MonoBehaviour
         if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
         return PlayClip(data, data.GetClip(index), toFollow: toFollow);
     }
+    public void PauseSound(SoundHandler handler)
+    {
+        PauseState(true, id: handler.Id);
+    }
+    public void PauseSound(SoundData.SoundCategory category)
+    {
+        PauseState(true, category: category);
+    }
+    public void PauseSound()
+    {
+        PauseState(true);
+    }
+    public void ResumeSound(SoundHandler handler)
+    {
+        PauseState(false, id: handler.Id);
+    }
+    public void ResumeSound(SoundData.SoundCategory category)
+    {
+        PauseState(false, category: category);
+    }
+    public void ResumeSound()
+    {
+        PauseState(false);
+    }
+
     /// <summary>
     /// Stops a specific sound.
     /// </summary>
@@ -134,9 +161,14 @@ public class SoundManager : MonoBehaviour
     public void StopSound(SoundHandler handler)
     {
         if (handler.Id == 0) { Debug.Log("[SoundManager] There's a sound trying to be stopped but SoundHandler was never set."); }
-
-        if (activeSpeakersDictionary.ContainsKey(handler.Id)) { Stop(id: handler.Id); }
-        else { Debug.LogWarning($"[SoundManager] {handler.Id} appears to be an invalid Id as it is not in the activeSpeakersDictionary. Was it already stopped?"); }
+        if (activeSpeakersDictionary.ContainsKey(handler.Id)) 
+        { 
+            Stop(id: handler.Id); 
+        }
+        else 
+        { 
+            Debug.LogWarning($"[SoundManager] {handler.Id} appears to be an invalid Id as it is not in the activeSpeakersDictionary. Was it already stopped?"); 
+        }
     }
     /// <summary>
     /// Stops all sounds belonging to a specific category.
@@ -248,6 +280,43 @@ public class SoundManager : MonoBehaviour
         if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
+    private void PauseState(bool toPause, int? id = null, SoundData.SoundCategory? category = null)
+    {
+        idsToUpdate.Clear();
+        idsToRemove.Clear();
+
+        foreach (var pair in activeSpeakersDictionary)
+        {
+            if (pair.Value.speaker == null)
+            {
+                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
+                idsToRemove.Add(pair.Key);
+                continue;
+            }
+            if (id.HasValue && pair.Key != id.Value) { continue; } // looks for the specific Id.
+            if (category.HasValue && pair.Value.category != category.Value) { continue; } // looks for the specific category.
+
+            if (toPause) 
+            { 
+                pair.Value.speaker.Pause(); 
+            }
+            else 
+            { 
+                pair.Value.speaker.UnPause(); 
+            }
+            idsToUpdate.Add(pair.Key);
+        }
+        for (int i = 0; i < idsToRemove.Count; i++)
+        {
+            activeSpeakersDictionary.Remove(idsToRemove[i]);
+        }
+        for (int i = 0; i < idsToUpdate.Count; i++)
+        {
+            var entry = activeSpeakersDictionary[idsToUpdate[i]];
+            entry.isPaused = toPause;
+            activeSpeakersDictionary[idsToUpdate[i]] = entry;
+        }
+    }
     /// <summary>
     /// Sets a category's mixer volume from a 0-1 slider value (converted to decibels).
     /// </summary>
@@ -297,19 +366,17 @@ public class SoundManager : MonoBehaviour
                 idsToRemove.Add(pair.Key);
                 continue;
             }
-            if (id.HasValue && pair.Key != id.Value) continue; // Looks for the ID to do a StopSoundByID type thing.
-            if (category.HasValue && pair.Value.category != category.Value) continue; // Looks for the category to do a StopSoundByCategory type thing.
+            if (id.HasValue && pair.Key != id.Value) { continue; } // Looks for the ID to do a StopSoundByID type thing.
+            if (category.HasValue && pair.Value.category != category.Value) { continue; } // Looks for the category to do a StopSoundByCategory type thing.
 
             pair.Value.speaker.Stop();
             PoolManager.Instance.PutBack(pair.Value.speaker.gameObject);
             idsToRemove.Add(pair.Key);
         }
-        Debug.Log($"Before: {activeSpeakersDictionary.Count}");
         for (int i = 0; i < idsToRemove.Count; i++)
         {
             activeSpeakersDictionary.Remove(idsToRemove[i]);
         }
-        Debug.Log($"After: {activeSpeakersDictionary.Count}");
     }
 
     // -- Coroutines -- //
