@@ -1,7 +1,5 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting.Antlr3.Runtime;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -129,26 +127,48 @@ public class SoundManager : MonoBehaviour
         if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
         return PlayClip(data, data.GetClip(index), toFollow: toFollow);
     }
+    /// <summary>
+    /// Pauses a specific sound.
+    /// </summary>
+    /// <param name="handler">The SoundHandler of the speaker you want to pause.</param>
     public void PauseSound(SoundHandler handler)
     {
         PauseState(true, id: handler.Id);
     }
+    /// <summary>
+    /// Pauses all sounds in a specific category.
+    /// </summary>
+    /// <param name="category">The category you want to pause.</param>
     public void PauseSound(SoundData.SoundCategory category)
     {
         PauseState(true, category: category);
     }
+    /// <summary>
+    /// Pauses all sounds started through SoundManager.
+    /// </summary>
     public void PauseSound()
     {
         PauseState(true);
     }
+    /// <summary>
+    /// Resumes a specific paused sound.
+    /// </summary>
+    /// <param name="handler">The SoundHandler of the speaker you want to resume.</param>
     public void ResumeSound(SoundHandler handler)
     {
         PauseState(false, id: handler.Id);
     }
+    /// <summary>
+    /// Resumes all paused sounds in a specific category.
+    /// </summary>
+    /// <param name="category">The category you want to resume.</param>
     public void ResumeSound(SoundData.SoundCategory category)
     {
         PauseState(false, category: category);
     }
+    /// <summary>
+    /// Resumes all paused sounds started through SoundManager.
+    /// </summary>
     public void ResumeSound()
     {
         PauseState(false);
@@ -280,6 +300,17 @@ public class SoundManager : MonoBehaviour
         if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
+    /// <summary>
+    /// Pauses or resumes tracked sounds that match the given filters and updates their paused state.
+    /// </summary>
+    /// <param name="toPause">Pauses if true, resumes if false.</param>
+    /// <param name="id">If passed in, only affects the sound associated with this ID.</param>
+    /// <param name="category">If passed in, only affects sounds in this category.</param>
+    /// <remarks>
+    /// Filters are optional and combine: pass either one, both, or neither.
+    /// With neither, every tracked sound is affected.
+    /// Entries with null speakers are removed along the way.
+    /// </remarks>
     private void PauseState(bool toPause, int? id = null, SoundData.SoundCategory? category = null)
     {
         idsToUpdate.Clear();
@@ -306,7 +337,7 @@ public class SoundManager : MonoBehaviour
             }
             idsToUpdate.Add(pair.Key);
         }
-        for (int i = 0; i < idsToRemove.Count; i++)
+        for (int i = 0; i < idsToRemove.Count; i++) // This is only if we find a null speaker.
         {
             activeSpeakersDictionary.Remove(idsToRemove[i]);
         }
