@@ -30,4 +30,4 @@ MonoBehaviour:
   _is3D: 1
   _minDistanceFor3D: 2
   _maxDistanceFor3D: 5
-  _cooldownForThrottling: 0
+  _cooldownForThrottling: 0.5

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection.Metadata.Ecma335;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -37,8 +38,8 @@ public class SoundManager : MonoBehaviour
     [Tooltip("The prefab to be used as the Audio Source for sounds. Needs an AudioSource")]
     public GameObject audioSpeakerPrefab;
     private readonly Dictionary<int, (AudioSource speaker, SoundData.SoundCategory category, bool isPaused)> activeSpeakersDictionary = new();
+    private readonly Dictionary<SoundData, float> soundDataDictionary = new();
     private int id = 1;
-
     private readonly List<int> idsToRemove = new();
     private readonly List<int> idsToUpdate = new();
 
@@ -127,6 +128,7 @@ public class SoundManager : MonoBehaviour
         if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
         return PlayClip(data, data.GetClip(index), toFollow: toFollow);
     }
+
     /// <summary>
     /// Pauses a specific sound.
     /// </summary>
@@ -150,6 +152,7 @@ public class SoundManager : MonoBehaviour
     {
         PauseState(true);
     }
+
     /// <summary>
     /// Resumes a specific paused sound.
     /// </summary>
@@ -263,11 +266,16 @@ public class SoundManager : MonoBehaviour
         if (data.Is3d && !position.HasValue && toFollow == null) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 3d audio but no position nor transform was passed into PlaySound(). Playing as 2D."); }
         if (!data.Is3d && (position.HasValue || toFollow != null)) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 2d audio but a position or a transform was passed into PlaySound(). Playing as 2d."); }
         if (activeSpeakersDictionary.Count >= dictionaryCleanupThreshold){ DictionaryCleanup(); } // trying to find nulls in the dictionary.
-
+        if (soundDataDictionary.TryGetValue(data, out float lastPlayed) && Time.unscaledTime - lastPlayed < data.Cooldown)
+        {
+            Debug.LogWarning($"Not playing soundData {data.name} because of cooldown");
+            return default;
+        }
         GameObject speakerObject = PoolManager.Instance.Rent(audioSpeakerPrefab);
         AudioSource speaker = speakerObject.GetComponent<AudioSource>();
         SoundHandler handler = new(id);
         activeSpeakersDictionary.Add(handler.Id, (speaker, data.Category,false));
+        soundDataDictionary[data] = Time.unscaledTime;
         id++;
 
         // -- Data to assign

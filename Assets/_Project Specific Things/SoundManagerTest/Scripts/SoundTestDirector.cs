@@ -21,14 +21,21 @@ public class SoundTestDirector : MonoBehaviour
         SoundManager.Instance.PlaySound(musicData, 99); // index out of range error.
 
     }
+    void TestTwo()
+    {
+        test = SoundManager.Instance.PlaySound(musicData);
+        SoundManager.Instance.PlaySound(musicData);
+    }
 
     private IEnumerator TestGiver()
     {
         for (int i = 0; i < 1; i++)
         {
-            TestOne();
-            SoundManager.Instance.SetVolume(musicData.Category, Random.Range(.2f, 1));
-            yield return new WaitForSeconds(Random.Range(10, 20));     
+            TestTwo();
+            yield return new WaitForSeconds(Random.Range(10, 20));
+            SoundManager.Instance.PauseSound(test);
+            yield return new WaitForSeconds(Random.Range(10, 20));
+            SoundManager.Instance.ResumeSound(test);
         }
     }
 }
