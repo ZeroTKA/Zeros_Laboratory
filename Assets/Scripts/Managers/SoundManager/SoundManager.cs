@@ -356,6 +356,22 @@ public class SoundManager : MonoBehaviour
         }
     }
     /// <summary>
+    /// Sets the speaker's pitch to the desired value.
+    /// </summary>
+    /// <param name="handler">The SoundHandler of the speaker you want to change.</param>
+    /// <param name="pitchValue">The pitch to set, clamped between .1f - 3f.</param>
+    public void SetPitch(SoundHandler handler, float pitchValue)
+    {
+        if (activeSpeakersDictionary.TryGetValue(handler.Id, out var value))
+        {
+            value.speaker.pitch = Mathf.Clamp(pitchValue,.1f,3f);
+        }
+        else
+        {
+            Debug.LogWarning("[SoundManager] Trying to SetPitch for an Id that isn't in the activeSpeakersDictionary.");
+        }
+    }
+    /// <summary>
     /// Sets a category's mixer volume from a 0-1 slider value (converted to decibels).
     /// </summary>
     /// <param name="category">The sound category whose mixer volume to change</param>
