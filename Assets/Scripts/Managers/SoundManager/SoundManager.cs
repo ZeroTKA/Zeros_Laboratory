@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection.Metadata.Ecma335;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -369,7 +368,23 @@ public class SoundManager : MonoBehaviour
         }
         float clamped = Mathf.Clamp(sliderValue, 0.0001f, 1f);
         audioMixer.SetFloat(parameterName, Mathf.Log10(clamped) * 20f);
-    }        
+    }
+    /// <summary>
+    /// Sets the speaker's volume to the desired value.
+    /// </summary>
+    /// <param name="handler">The SoundHandler of the speaker you want to change.</param>
+    /// <param name="volumeValue">The volume to set, clamped to 0-1.</param>
+    public void SetVolume(SoundHandler handler, float volumeValue)
+    {
+        if(activeSpeakersDictionary.TryGetValue(handler.Id, out var value))
+        {
+            value.speaker.volume = Mathf.Clamp01(volumeValue);
+        }
+        else
+        {
+            Debug.LogWarning("[SoundManager] Trying to SetVolume for an Id that isn't in the activeSpeakersDictionary.");
+        }             
+    }
     /// <summary>
     /// Basic error checks to make sure things are set up correctly.
     /// </summary>
