@@ -432,4 +432,23 @@ public class SoundManager : MonoBehaviour
         PoolManager.Instance.PutBack(speaker.gameObject);
     }
 
+    // -- Queries -- //
+    /// <summary>
+    /// Determines if a speaker is currently playing sound.
+    /// </summary>
+    /// <param name="handler">The SoundHandler of the speaker you want to check.</param>
+    /// <returns>True if not paused and is playing. False otherwise.</returns>
+    public bool IsPlaying(SoundHandler handler)
+    {
+        if (activeSpeakersDictionary.TryGetValue(handler.Id, out var value))
+        {
+            if (!value.isPaused && value.speaker.isPlaying) { return true; }  
+            else { return false; }
+        }
+        else
+        {
+            return false;
+        }             
+    }
+
 }
