@@ -60,6 +60,8 @@ public class SoundData : ScriptableObject
     [Header("Throttling")]
     [Tooltip("Minimum time, in seconds, before this clip can play again. 0 to disable")]
     [SerializeField] private float _cooldownForThrottling = 0f;
+    [Tooltip("Maximum amount of concurrent sounds]")]
+    [SerializeField] private int _maxInstances = 5;
 
     public AudioClip[] Clips => _clips;
     public SoundCategory Category => _category;
@@ -72,6 +74,7 @@ public class SoundData : ScriptableObject
     public float MinDistance => _minDistanceFor3D;
     public float MaxDistance => _maxDistanceFor3D;
     public float Cooldown => _cooldownForThrottling;
+    public int MaxInstances => _maxInstances;
 
     /// <summary>
     /// Retrun a random clip from the array. 

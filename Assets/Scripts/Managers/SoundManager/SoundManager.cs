@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -54,6 +55,7 @@ public class SoundManager : MonoBehaviour
     private int id = 1;
     private readonly List<int> idsToRemove = new();
     private readonly List<int> idsToUpdate = new();
+    private int numberOfInstances = 0;
 
     // -- Specialty Methods -- //
     private void Awake()
@@ -250,9 +252,18 @@ public class SoundManager : MonoBehaviour
             case SoundData.SoundCategory.UI: return uiGroup;
             case SoundData.SoundCategory.Voice: return voiceGroup;
             default:
-                Debug.LogError($"[SoundManager No mixer group for {category}");
+                Debug.LogError($"[SoundManager] No mixer group for {category}");
                 return null;
         }
+    }
+    private int GetCurrentInstances(SoundData data)
+    {
+        numberOfInstances = 0;
+        foreach (var sound in activeSpeakersDictionary.Values)
+        {
+            if (sound.Data == data) { numberOfInstances++; }
+        }
+        return numberOfInstances;
     }
     /// <summary>
     /// Populate the dictionary with sound category , exposed parameter name so we can look it up later when SetVolume() is used.
@@ -280,7 +291,12 @@ public class SoundManager : MonoBehaviour
         if (activeSpeakersDictionary.Count >= dictionaryCleanupThreshold){ DictionaryCleanup(); } // trying to find nulls in the dictionary.
         if (soundDataDictionary.TryGetValue(data, out float lastPlayed) && Time.unscaledTime - lastPlayed < data.Cooldown)
         {
-            Debug.LogWarning($"Not playing soundData {data.name} because of cooldown");
+            Debug.LogWarning($"[SoundManager] Not playing soundData {data.name} because of cooldown");
+            return default;
+        }
+        if (data.MaxInstances <= GetCurrentInstances(data))
+        {
+            Debug.LogWarning($"[SoundManager] Not playing {data.name} because the number of max instances have reached");
             return default;
         }
         GameObject speakerObject = PoolManager.Instance.Rent(audioSpeakerPrefab);
@@ -363,9 +379,7 @@ public class SoundManager : MonoBehaviour
         }
         for (int i = 0; i < idsToUpdate.Count; i++)
         {
-            var entry = activeSpeakersDictionary[idsToUpdate[i]];
-            entry.IsPaused = toPause;
-            activeSpeakersDictionary[idsToUpdate[i]] = entry;
+            activeSpeakersDictionary[idsToUpdate[i]].IsPaused = toPause;
         }
     }
     /// <summary>
