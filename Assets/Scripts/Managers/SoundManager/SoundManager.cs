@@ -3,8 +3,21 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 
+
 public class SoundManager : MonoBehaviour
-{
+{    private class ActiveSound
+    {
+        public AudioSource Speaker { get; }
+        public SoundData Data { get; }
+        public bool IsPaused { get; set; }
+        public SoundData.SoundCategory Category => Data.Category;
+
+        public ActiveSound(AudioSource speaker, SoundData data)
+        {
+            Speaker = speaker;
+            Data = data;
+        }
+    }
     [System.Serializable]
     private struct VolumeParam
     {
@@ -36,7 +49,7 @@ public class SoundManager : MonoBehaviour
     [SerializeField] int dictionaryCleanupThreshold = 40;
     [Tooltip("The prefab to be used as the Audio Source for sounds. Needs an AudioSource")]
     public GameObject audioSpeakerPrefab;
-    private readonly Dictionary<int, (AudioSource speaker, SoundData.SoundCategory category, bool isPaused)> activeSpeakersDictionary = new();
+    private readonly Dictionary<int, ActiveSound> activeSpeakersDictionary = new();
     private readonly Dictionary<SoundData, float> soundDataDictionary = new();
     private int id = 1;
     private readonly List<int> idsToRemove = new();
@@ -211,7 +224,7 @@ public class SoundManager : MonoBehaviour
         idsToRemove.Clear();
         foreach (var pair in activeSpeakersDictionary)
         {
-            if (pair.Value.speaker == null)
+            if (pair.Value.Speaker == null)
             {
                 Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
                 idsToRemove.Add(pair.Key);
@@ -273,7 +286,7 @@ public class SoundManager : MonoBehaviour
         GameObject speakerObject = PoolManager.Instance.Rent(audioSpeakerPrefab);
         AudioSource speaker = speakerObject.GetComponent<AudioSource>();
         SoundHandler handler = new(id);
-        activeSpeakersDictionary.Add(handler.Id, (speaker, data.Category,false));
+        activeSpeakersDictionary.Add(handler.Id, new ActiveSound(speaker,data));
         soundDataDictionary[data] = Time.unscaledTime;
         id++;
 
@@ -325,22 +338,22 @@ public class SoundManager : MonoBehaviour
 
         foreach (var pair in activeSpeakersDictionary)
         {
-            if (pair.Value.speaker == null)
+            if (pair.Value.Speaker == null)
             {
                 Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
                 idsToRemove.Add(pair.Key);
                 continue;
             }
             if (id.HasValue && pair.Key != id.Value) { continue; } // looks for the specific Id.
-            if (category.HasValue && pair.Value.category != category.Value) { continue; } // looks for the specific category.
+            if (category.HasValue && pair.Value.Category != category.Value) { continue; } // looks for the specific category.
 
             if (toPause) 
             { 
-                pair.Value.speaker.Pause(); 
+                pair.Value.Speaker.Pause(); 
             }
             else 
             { 
-                pair.Value.speaker.UnPause(); 
+                pair.Value.Speaker.UnPause(); 
             }
             idsToUpdate.Add(pair.Key);
         }
@@ -351,7 +364,7 @@ public class SoundManager : MonoBehaviour
         for (int i = 0; i < idsToUpdate.Count; i++)
         {
             var entry = activeSpeakersDictionary[idsToUpdate[i]];
-            entry.isPaused = toPause;
+            entry.IsPaused = toPause;
             activeSpeakersDictionary[idsToUpdate[i]] = entry;
         }
     }
@@ -364,7 +377,7 @@ public class SoundManager : MonoBehaviour
     {
         if (activeSpeakersDictionary.TryGetValue(handler.Id, out var value))
         {
-            value.speaker.pitch = Mathf.Clamp(pitchValue,.1f,3f);
+            value.Speaker.pitch = Mathf.Clamp(pitchValue,.1f,3f);
         }
         else
         {
@@ -394,7 +407,7 @@ public class SoundManager : MonoBehaviour
     {
         if(activeSpeakersDictionary.TryGetValue(handler.Id, out var value))
         {
-            value.speaker.volume = Mathf.Clamp01(volumeValue);
+            value.Speaker.volume = Mathf.Clamp01(volumeValue);
         }
         else
         {
@@ -430,17 +443,17 @@ public class SoundManager : MonoBehaviour
         idsToRemove.Clear();
         foreach (var pair in activeSpeakersDictionary)
         {
-            if (pair.Value.speaker == null)
+            if (pair.Value.Speaker == null)
             {
                 Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
                 idsToRemove.Add(pair.Key);
                 continue;
             }
             if (id.HasValue && pair.Key != id.Value) { continue; } // Looks for the ID to do a StopSoundByID type thing.
-            if (category.HasValue && pair.Value.category != category.Value) { continue; } // Looks for the category to do a StopSoundByCategory type thing.
+            if (category.HasValue && pair.Value.Category != category.Value) { continue; } // Looks for the category to do a StopSoundByCategory type thing.
 
-            pair.Value.speaker.Stop();
-            PoolManager.Instance.PutBack(pair.Value.speaker.gameObject);
+            pair.Value.Speaker.Stop();
+            PoolManager.Instance.PutBack(pair.Value.Speaker.gameObject);
             idsToRemove.Add(pair.Key);
         }
         for (int i = 0; i < idsToRemove.Count; i++)
@@ -454,7 +467,7 @@ public class SoundManager : MonoBehaviour
     {
         yield return new WaitUntil(() =>
                 !activeSpeakersDictionary.TryGetValue(id, out var entry)  // checks if Stop() removed it
-                || (!speaker.isPlaying && !entry.isPaused && Application.isFocused)); // checks if it's paused.
+                || (!speaker.isPlaying && !entry.IsPaused && Application.isFocused)); // checks if it's paused.
 
         // If Stop() already removed this entry, it's been handled.
         if (!activeSpeakersDictionary.ContainsKey(id)) yield break;
@@ -473,7 +486,7 @@ public class SoundManager : MonoBehaviour
     {
         if (activeSpeakersDictionary.TryGetValue(handler.Id, out var value))
         {
-            if (!value.isPaused && value.speaker.isPlaying) { return true; }  
+            if (!value.IsPaused && value.Speaker.isPlaying) { return true; }  
             else { return false; }
         }
         else
