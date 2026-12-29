@@ -24,14 +24,14 @@ public class SoundData : ScriptableObject
     }
 
     [Header("Clips")]
-    [Tooltip("One clip is picked randomly each time the sound plays")]
+    [Tooltip("One clip is picked randomly each time the sound plays.")]
     [SerializeField] private AudioClip[] _clips;
 
     [Header("Mix Settings")]
     [Tooltip("Which mixer channel this belongs to.")]
     [SerializeField] private SoundCategory _category;
 
-    [Tooltip("Base volume before any effects applied. 0 to 1")]
+    [Tooltip("Base volume before any effects applied. 0 to 1.")]
     [Range(0f,1f)]
     [SerializeField] private float _volume = 1f;
 
@@ -58,10 +58,11 @@ public class SoundData : ScriptableObject
     [SerializeField] private float _maxDistanceFor3D;
 
     [Header("Throttling")]
-    [Tooltip("Minimum time, in seconds, before this clip can play again. 0 to disable")]
+    [Tooltip("Minimum time, in seconds, before this clip can play again. 0 to disable.")]
     [SerializeField] private float _cooldownForThrottling = 0f;
-    [Tooltip("Maximum amount of concurrent sounds]")]
-    [SerializeField] private int _maxInstances = 5;
+    [Tooltip("Maximum amount of concurrent sounds.")]
+    [Range(1,20)]
+    [SerializeField] private int _maxInstances = 1;
 
     public AudioClip[] Clips => _clips;
     public SoundCategory Category => _category;
@@ -126,13 +127,13 @@ public class SoundData : ScriptableObject
         {
             if (_clips[i] == null) { Debug.LogWarning($"[SoundData] '{name}' has a null clip at index {i}."); return; }
         }
-        if (_volume < 0f) { Debug.LogWarning($"[SoundData] '{name}' Volume can not be negative."); return; }
         if (_minPitchAdjustment <= 0f) { Debug.LogWarning($"[SoundData] '{name}' Min Pitch must be greater than 0."); return; }
         if (_maxPitchAdjustment <= 0f) { Debug.LogWarning($"[SoundData] '{name}' Max Pitch must be greater than 0."); return; }
         if (_minPitchAdjustment > _maxPitchAdjustment) { Debug.LogWarning($"[SoundData] '{name}' Min Pitch can not be greater than Max Pitch."); return; }
         if (_is3D && _minDistanceFor3D <= 0f) { Debug.LogWarning($"[SoundData] '{name}' Min Distance must be greater than 0 for 3D sounds."); return; }
         if (_is3D && _minDistanceFor3D > _maxDistanceFor3D) { Debug.LogWarning($"[SoundData] '{name}' Min Distance can not be greater than Max Distance."); return; }
         if (_cooldownForThrottling < 0f) { Debug.LogWarning($"[SoundData] '{name}' Cooldown can not be negative."); return; }
+
     }
 
 }

@@ -23,12 +23,13 @@ MonoBehaviour:
   - {fileID: 8300000, guid: ef6ceee9c4046734b8030bd9f19e8628, type: 3}
   - {fileID: 8300000, guid: 966d8b35a049b0d4fa72053d4abf7e91, type: 3}
   _category: 2
-  _volume: 0.081
+  _volume: 0.214
   _loop: 0
   _minPitchAdjustment: 1
   _maxPitchAdjustment: 1
   _rolloffMode: 0
-  _is3D: 1
+  _is3D: 0
   _minDistanceFor3D: 2
   _maxDistanceFor3D: 5
   _cooldownForThrottling: 0.5
+  _maxInstances: 1

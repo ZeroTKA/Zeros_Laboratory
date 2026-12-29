@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -55,7 +54,7 @@ public class SoundManager : MonoBehaviour
     private int id = 1;
     private readonly List<int> idsToRemove = new();
     private readonly List<int> idsToUpdate = new();
-    private int numberOfInstances = 0;
+    private int numberOfInstances;
 
     // -- Specialty Methods -- //
     private void Awake()
@@ -82,7 +81,7 @@ public class SoundManager : MonoBehaviour
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
     public SoundHandler PlaySound(SoundData data)
     {
-        if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
+        if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip());
     }
     /// <summary>
@@ -93,7 +92,7 @@ public class SoundManager : MonoBehaviour
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
     public SoundHandler PlaySound(SoundData data, int index)
     {
-        if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
+        if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(index));
     }
     /// <summary>
@@ -104,7 +103,7 @@ public class SoundManager : MonoBehaviour
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
     public SoundHandler PlaySound(SoundData data, Vector3 position)
     {
-        if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
+        if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(), position);
     }
     /// <summary>
@@ -116,7 +115,7 @@ public class SoundManager : MonoBehaviour
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
     public SoundHandler PlaySound(SoundData data, int index, Vector3 position)
     {
-        if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
+        if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(index), position);
     }
     /// <summary>
@@ -127,7 +126,7 @@ public class SoundManager : MonoBehaviour
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
     public SoundHandler PlaySound(SoundData data, Transform toFollow)
     {
-        if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
+        if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(), toFollow: toFollow);
     }
     /// <summary>
@@ -139,7 +138,7 @@ public class SoundManager : MonoBehaviour
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
     public SoundHandler PlaySound(SoundData data, int index, Transform toFollow)
     {
-        if (data == null) { Debug.LogError("[SoundManager] PlaySound was called with a null SoundData"); return default; }
+        if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(index), toFollow: toFollow);
     }
 
@@ -228,7 +227,7 @@ public class SoundManager : MonoBehaviour
         {
             if (pair.Value.Speaker == null)
             {
-                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
+                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakersDictionary. You should find out how that happened.");
                 idsToRemove.Add(pair.Key);
             }
         }
@@ -252,10 +251,15 @@ public class SoundManager : MonoBehaviour
             case SoundData.SoundCategory.UI: return uiGroup;
             case SoundData.SoundCategory.Voice: return voiceGroup;
             default:
-                Debug.LogError($"[SoundManager] No mixer group for {category}");
+                Debug.LogError($"[SoundManager] No mixer group for {category}.");
                 return null;
         }
     }
+    /// <summary>
+    /// Provides a quick count on the number of active <paramref name="data"/> instances there are.
+    /// </summary>
+    /// <param name="data">The SoundData scriptable object that defines the category, volume,loop behavior, pitch, 3D settings, and cooldown.</param>
+    /// <returns>Number of instances in activeSpeakersDictionary which match <paramref name="data"/></returns>
     private int GetCurrentInstances(SoundData data)
     {
         numberOfInstances = 0;
@@ -286,17 +290,17 @@ public class SoundManager : MonoBehaviour
     private SoundHandler PlayClip(SoundData data, AudioClip clip, Vector3? position = null, Transform toFollow = null)
     {
         if (clip == null) { return default; } // we don't need to log this as it's already logged but we do need to prevent renting objects with null clips.
-        if (data.Is3d && !position.HasValue && toFollow == null) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 3d audio but no position nor transform was passed into PlaySound(). Playing as 2D."); }
-        if (!data.Is3d && (position.HasValue || toFollow != null)) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 2d audio but a position or a transform was passed into PlaySound(). Playing as 2d."); }
+        if (data.Is3d && !position.HasValue && toFollow == null) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 3D audio but no position nor transform was passed into PlaySound(). Playing as 2D."); }
+        if (!data.Is3d && (position.HasValue || toFollow != null)) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 2D audio but no position nor a transform was passed into PlaySound(). Playing as 2D."); }
         if (activeSpeakersDictionary.Count >= dictionaryCleanupThreshold){ DictionaryCleanup(); } // trying to find nulls in the dictionary.
         if (soundDataDictionary.TryGetValue(data, out float lastPlayed) && Time.unscaledTime - lastPlayed < data.Cooldown)
         {
-            Debug.LogWarning($"[SoundManager] Not playing soundData {data.name} because of cooldown");
+            Debug.LogWarning($"[SoundManager] Not playing {data.name} because of cooldown.");
             return default;
         }
         if (data.MaxInstances <= GetCurrentInstances(data))
         {
-            Debug.LogWarning($"[SoundManager] Not playing {data.name} because the number of max instances have reached");
+            Debug.LogWarning($"[SoundManager] Not playing {data.name} because the number of max instances have been reached.");
             return default;
         }
         GameObject speakerObject = PoolManager.Instance.Rent(audioSpeakerPrefab);
@@ -356,7 +360,7 @@ public class SoundManager : MonoBehaviour
         {
             if (pair.Value.Speaker == null)
             {
-                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
+                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakersDictionary. You should find out how that happened.");
                 idsToRemove.Add(pair.Key);
                 continue;
             }
@@ -407,7 +411,7 @@ public class SoundManager : MonoBehaviour
     {
         if (!volumeParameters.TryGetValue(category, out string parameterName))
         {
-            Debug.LogError($"Whoa whoa whoa. We are trying to SetVolume for {category} but it's not in the dictionary. Is there no entry for volumeParams?");
+            Debug.LogError($"[SoundManager] Whoa whoa whoa. We are trying to SetVolume for {category} but it's not in the dictionary. Is there no entry for volumeParams?");
         }
         float clamped = Mathf.Clamp(sliderValue, 0.0001f, 1f);
         audioMixer.SetFloat(parameterName, Mathf.Log10(clamped) * 20f);
@@ -433,7 +437,7 @@ public class SoundManager : MonoBehaviour
     /// </summary>
     private void StartErrorChecking()
     {
-        if (audioMixer == null) { Debug.LogError("[SoundManager] The aduioMixer is null. Assign something to it in the inspector."); }
+        if (audioMixer == null) { Debug.LogError("[SoundManager] The audioMixer is null. Assign something to it in the inspector."); }
         if (ambienceGroup == null) { Debug.LogError("[SoundManager] The ambienceGroup is null. Assign something to it in the inspector."); }
         if (gameGroup == null) { Debug.LogError("[SoundManager] The gameGroup is null. Assign something to it in the inspector."); }
         if (musicGroup == null) { Debug.LogError("[SoundManager] The musicGroup is null. Assign something to it in the inspector."); }
@@ -459,7 +463,7 @@ public class SoundManager : MonoBehaviour
         {
             if (pair.Value.Speaker == null)
             {
-                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakerDictionary. You should find out how that happened.");
+                Debug.LogWarning("[SoundManager] The speaker is null and was removed from the dictionary activeSpeakersDictionary. You should find out how that happened.");
                 idsToRemove.Add(pair.Key);
                 continue;
             }
