@@ -28,6 +28,7 @@ public class SoundManager : MonoBehaviour
     private readonly Dictionary<SoundData.SoundCategory, string> volumeParameters = new(); // Gets filled in during Awake().
 
     public static SoundManager Instance { get; private set; }
+
     [Header("Audio Mixer")]
     [Tooltip("The main Audio Mixer")]
     [SerializeField] AudioMixer audioMixer;
@@ -48,6 +49,7 @@ public class SoundManager : MonoBehaviour
     [Tooltip("When the number of active sounds reaches this value, PlaySound() removes entries whose speaker is null")]
     [SerializeField] int dictionaryCleanupThreshold = 40;
     [Tooltip("The prefab to be used as the Audio Source for sounds. Needs an AudioSource")]
+
     public GameObject audioSpeakerPrefab;
     private readonly Dictionary<int, ActiveSound> activeSpeakersDictionary = new();
     private readonly Dictionary<SoundData, float> soundDataDictionary = new();
@@ -79,7 +81,7 @@ public class SoundManager : MonoBehaviour
     /// </summary>
     /// <param name="data">The SoundData scriptable object that defines the category, volume,loop behavior, pitch, 3D settings, and cooldown.</param>
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
-    public SoundHandler PlaySound(SoundData data)
+    public SoundHandler PlaySound(SoundData data, float soundDuration = 0)
     {
         if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip());
@@ -90,7 +92,7 @@ public class SoundManager : MonoBehaviour
     /// <param name="data">The SoundData scriptable object that defines the category, volume,loop behavior, pitch, 3D settings, and cooldown.</param>
     /// <param name="index">Index of clip in SoundData's clip array.</param>
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
-    public SoundHandler PlaySound(SoundData data, int index)
+    public SoundHandler PlaySound(SoundData data, int index, float soundDuration = 0)
     {
         if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(index));
@@ -101,7 +103,7 @@ public class SoundManager : MonoBehaviour
     /// <param name="data">The SoundData scriptable object that defines the category, volume,loop behavior, pitch, 3D settings, and cooldown.</param>
     /// <param name="position">The Vector3 for the origin of this 3D sound.</param>
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
-    public SoundHandler PlaySound(SoundData data, Vector3 position)
+    public SoundHandler PlaySound(SoundData data, Vector3 position, float soundDuration = 0)
     {
         if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(), position);
@@ -113,7 +115,7 @@ public class SoundManager : MonoBehaviour
     /// <param name="index">Index of clip in SoundData's clip array.</param>
     /// <param name="position">The Vector3 for the origin of this 3D sound.</param>
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
-    public SoundHandler PlaySound(SoundData data, int index, Vector3 position)
+    public SoundHandler PlaySound(SoundData data, int index, Vector3 position, float soundDuration = 0)
     {
         if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(index), position);
@@ -136,7 +138,7 @@ public class SoundManager : MonoBehaviour
     /// <param name="index">Index of clip in SoundData's clip array.</param>
     /// <param name="toFollow">The transform the sound should become paranted to.</param>
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
-    public SoundHandler PlaySound(SoundData data, int index, Transform toFollow)
+    public SoundHandler PlaySound(SoundData data, int index, Transform toFollow, float soundDuration = 0)
     {
         if (data == null) { Debug.LogError("[SoundManager] PlaySound() was called with a null SoundData."); return default; }
         return PlayClip(data, data.GetClip(index), toFollow: toFollow);
@@ -287,7 +289,7 @@ public class SoundManager : MonoBehaviour
     /// <param name="position">The Vector3 for the origin of this 3D sound.</param>
     /// <param name="toFollow">The transform the sound should become paranted to.</param>
     /// <returns>A <see cref="SoundHandler"/> to pass to <see cref="StopSound(SoundHandler)"/> later. Returns default on failure.</returns>
-    private SoundHandler PlayClip(SoundData data, AudioClip clip, Vector3? position = null, Transform toFollow = null)
+    private SoundHandler PlayClip(SoundData data, AudioClip clip, Vector3? position = null, Transform toFollow = null, float soundDuration)
     {
         if (clip == null) { return default; } // we don't need to log this as it's already logged but we do need to prevent renting objects with null clips.
         if (data.Is3d && !position.HasValue && toFollow == null) { Debug.LogWarning("[SoundManager] PlaySound() was called for a 3D audio but no position nor transform was passed into PlaySound(). Playing as 2D."); }
