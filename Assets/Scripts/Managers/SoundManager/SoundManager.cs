@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.Rendering;
 using static UnityEngine.EventSystems.EventTrigger;
 
 
@@ -73,8 +74,9 @@ public class SoundManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
-        StartErrorChecking();
+        
         PairCategoryWithVolParameter();
+        StartErrorChecking();
     }
 
     // -- Main Methods -- //
@@ -251,6 +253,7 @@ public class SoundManager : MonoBehaviour
         {
             case SoundData.SoundCategory.Ambience: return ambienceGroup;
             case SoundData.SoundCategory.Game: return gameGroup;
+            case SoundData.SoundCategory.Master: return masterGroup;
             case SoundData.SoundCategory.Music: return musicGroup;
             case SoundData.SoundCategory.UI: return uiGroup;
             case SoundData.SoundCategory.Voice: return voiceGroup;
@@ -445,9 +448,27 @@ public class SoundManager : MonoBehaviour
         if (audioMixer == null) { Debug.LogError("[SoundManager] The audioMixer is null. Assign something to it in the inspector."); }
         if (ambienceGroup == null) { Debug.LogError("[SoundManager] The ambienceGroup is null. Assign something to it in the inspector."); }
         if (gameGroup == null) { Debug.LogError("[SoundManager] The gameGroup is null. Assign something to it in the inspector."); }
+        if (masterGroup == null) { Debug.LogError("[SoundManager] The masterGroup is null. Assign something to it in the inspector."); }
         if (musicGroup == null) { Debug.LogError("[SoundManager] The musicGroup is null. Assign something to it in the inspector."); }
         if (uiGroup == null) { Debug.LogError("[SoundManager] The uiGroup is null. Assign something to it in the inspector."); }
         if (voiceGroup == null) { Debug.LogError("[SoundManager] The voiceGroup is null. Assign something to it in the inspector."); }
+
+        // Makes sure every category is in the enum and checks that:
+        //
+        // It has an entry in volumeParameters.
+        // That entry's name is an exposed mixer parameter.
+        // GetCategoryGroup has a case for it.
+        foreach (SoundData.SoundCategory category in System.Enum.GetValues(typeof(SoundData.SoundCategory)))
+        {
+            if (!volumeParameters.TryGetValue(category, out string parameterName))
+                Debug.LogError($"[SoundManager] No volumeParams entry for {category}.");
+            else if (!audioMixer.GetFloat(parameterName, out _))
+                Debug.LogError($"[SoundManager] '{parameterName}' is not an exposed mixer parameter.");
+
+            GetCategoryGroup(category); // already logs if there's no case
+        }
+
+
     }
     /// <summary>
     /// This is designed to be the single location for the logic for stopping sound.

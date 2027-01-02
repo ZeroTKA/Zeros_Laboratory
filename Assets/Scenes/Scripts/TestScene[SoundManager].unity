@@ -260,10 +260,12 @@ MonoBehaviour:
   - category: 1
     parameterName: GameVolume
   - category: 2
-    parameterName: MusicVolume
+    parameterName: MasterVolume
   - category: 3
-    parameterName: UIVolume
+    parameterName: MusicVolume
   - category: 4
+    parameterName: UIVolume
+  - category: 5
     parameterName: VoiceVolume
   audioMixer: {fileID: 24100000, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}
   masterGroup: {fileID: 24300002, guid: b92379a1fc37eff49a64998fffd8440e, type: 2}

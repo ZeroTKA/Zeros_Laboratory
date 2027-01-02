@@ -18,6 +18,7 @@ public class SoundData : ScriptableObject
     {
         Ambience,        
         Game,
+        Master,
         Music,
         UI,
         Voice
