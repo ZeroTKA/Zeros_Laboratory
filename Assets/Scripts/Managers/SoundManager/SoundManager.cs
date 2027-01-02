@@ -9,8 +9,9 @@ public class SoundManager : MonoBehaviour
 {    private class ActiveSound
     {
         public AudioSource Speaker { get; }
-        public SoundData Data { get; }
+        public Coroutine Fade { get; set; }
         public bool IsPaused { get; set; }
+        public SoundData Data { get; }
         public SoundData.SoundCategory Category => Data.Category;
 
         public ActiveSound(AudioSource speaker, SoundData data)
@@ -197,12 +198,12 @@ public class SoundManager : MonoBehaviour
     /// Stops a specific sound.
     /// </summary>
     /// <param name="handler">The struct which contains the ID for the sound.</param>
-    public void StopSound(SoundHandler handler)
+    public void StopSound(SoundHandler handler, float fadeDuration = 0)
     {
         if (handler.Id == 0) { Debug.Log("[SoundManager] There's a sound trying to be stopped but SoundHandler was never set."); }
         if (activeSpeakersDictionary.ContainsKey(handler.Id)) 
         { 
-            Stop(id: handler.Id); 
+            StopClip(fadeDuration, id: handler.Id); 
         }
         else 
         { 
@@ -213,11 +214,11 @@ public class SoundManager : MonoBehaviour
     /// Stops all sounds belonging to a specific category.
     /// </summary>
     /// <param name="category">The group of sounds we want to stop.</param>
-    public void StopSound(SoundData.SoundCategory category) { Stop(category: category); }
+    public void StopSound(SoundData.SoundCategory category, float fadeDuration = 0) { StopClip( fadeDuration, category: category); }
     /// <summary>
     /// Stops all currently playing sounds started through SoundManager.
     /// </summary>
-    public void StopSound() { Stop(); }
+    public void StopSound(float fadeDuration = 0) { StopClip(fadeDuration); }
 
     // -- Supplemental Methods -- //
     /// <summary>
@@ -340,7 +341,7 @@ public class SoundManager : MonoBehaviour
             speaker.spatialBlend = 0f;
         }
         speaker.Play();
-        if(fadeInDuration > 0f) { StartCoroutine(FadeInSound(0f, data.Volume,fadeInDuration,handler)); }
+        if(fadeInDuration > 0f) { activeSpeakersDictionary[handler.Id].Fade = StartCoroutine(FadeSound(0f, data.Volume,fadeInDuration,handler)); }
         if (!data.Loop) { StartCoroutine(ReturnWhenDone(handler.Id, speaker)); }
         return handler;
     }
@@ -460,7 +461,7 @@ public class SoundManager : MonoBehaviour
     /// With neither, every tracked sound is stopped.
     /// Entries with null speakers are removed along the way.
     /// </remarks>
-    private void Stop(int? id = null, SoundData.SoundCategory? category = null)
+    private void StopClip(float fadeOutDuration, int? id = null, SoundData.SoundCategory? category = null)
     {
         idsToRemove.Clear();
         foreach (var pair in activeSpeakersDictionary)
@@ -473,7 +474,12 @@ public class SoundManager : MonoBehaviour
             }
             if (id.HasValue && pair.Key != id.Value) { continue; } // Looks for the ID to do a StopSoundByID type thing.
             if (category.HasValue && pair.Value.Category != category.Value) { continue; } // Looks for the category to do a StopSoundByCategory type thing.
-
+            if (fadeOutDuration > 0f && !pair.Value.IsPaused)
+            {
+                if (pair.Value.Fade != null) { StopCoroutine(pair.Value.Fade); }
+                pair.Value.Fade = StartCoroutine(FadeSound(pair.Value.Speaker.volume, 0f, fadeOutDuration, new SoundHandler(pair.Key)));
+                continue;
+            }
             pair.Value.Speaker.Stop();
             PoolManager.Instance.PutBack(pair.Value.Speaker.gameObject);
             idsToRemove.Add(pair.Key);
@@ -490,12 +496,12 @@ public class SoundManager : MonoBehaviour
     /// </summary>
     /// <param name="startVolume">The volume we want the fade to start at.</param>
     /// <param name="endVolume">The volume we want the fade to end at.</param>
-    /// <param name="fadeInDuration">The time it takes to go from <paramref name="startVolume"/> to <paramref name="endVolume"/>.</param>
+    /// <param name="fadeDuration">The time it takes to go from <paramref name="startVolume"/> to <paramref name="endVolume"/>.</param>
     /// <param name="handler">The SoundHandler of the speaker you want to fade.</param>
-    private IEnumerator FadeInSound(float startVolume, float endVolume, float fadeInDuration, SoundHandler handler)
+    private IEnumerator FadeSound(float startVolume, float endVolume, float fadeDuration, SoundHandler handler)
     {
         float elapsed = 0f;
-        while (elapsed < fadeInDuration)
+        while (elapsed < fadeDuration)
         {
             if (!activeSpeakersDictionary.TryGetValue(handler.Id, out var entry)) { yield break; } // dobule checking it's still here.
             if (entry.Speaker == null)
@@ -505,17 +511,23 @@ public class SoundManager : MonoBehaviour
                 yield break;
             }
             if (!entry.IsPaused) { elapsed += Time.unscaledDeltaTime; }
-            entry.Speaker.volume = Mathf.Lerp(startVolume, endVolume, elapsed / fadeInDuration);
+            entry.Speaker.volume = Mathf.Lerp(startVolume, endVolume, elapsed / fadeDuration);
             yield return null;
+        }
+        if (endVolume <= 0f && activeSpeakersDictionary.TryGetValue(handler.Id, out var finished) && finished.Speaker != null)
+        {
+            finished.Speaker.Stop();
+            PoolManager.Instance.PutBack(finished.Speaker.gameObject);
+            activeSpeakersDictionary.Remove(handler.Id);
         }
     }
     private IEnumerator ReturnWhenDone(int id, AudioSource speaker)
     {
         yield return new WaitUntil(() =>
-                !activeSpeakersDictionary.TryGetValue(id, out var entry)  // checks if Stop() removed it
+                !activeSpeakersDictionary.TryGetValue(id, out var entry)  // checks if StopClip() removed it
                 || (!speaker.isPlaying && !entry.IsPaused && Application.isFocused)); // checks if it's paused.
 
-        // If Stop() already removed this entry, it's been handled.
+        // If StopClip() already removed this entry, it's been handled.
         if (!activeSpeakersDictionary.ContainsKey(id)) yield break;
 
         activeSpeakersDictionary.Remove(id);

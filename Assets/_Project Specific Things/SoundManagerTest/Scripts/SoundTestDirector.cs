@@ -22,7 +22,7 @@ public class SoundTestDirector : MonoBehaviour
     }
     void TestTwo()
     {
-        test = SoundManager.Instance.PlaySound(musicData);
+        test = SoundManager.Instance.PlaySound(musicData,20f);
         SoundManager.Instance.PlaySound(musicData);
     }
 
@@ -31,10 +31,12 @@ public class SoundTestDirector : MonoBehaviour
         for (int i = 0; i < 1; i++)
         {
             TestTwo();
-            yield return new WaitForSeconds(Random.Range(10, 20));
+            yield return new WaitForSeconds(Random.Range(5, 6));
             SoundManager.Instance.PauseSound(test);
-            yield return new WaitForSeconds(Random.Range(10, 20));
+            yield return new WaitForSeconds(Random.Range(7, 8));
             SoundManager.Instance.ResumeSound(test);
+            yield return new WaitForSeconds(Random.Range(7, 8));
+            SoundManager.Instance.StopSound(test, 6f);
         }
     }
 }
