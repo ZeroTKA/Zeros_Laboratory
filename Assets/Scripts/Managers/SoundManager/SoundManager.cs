@@ -485,13 +485,26 @@ public class SoundManager : MonoBehaviour
     }
 
     // -- Coroutines -- //
+    /// <summary>
+    /// Fades the desired sound.
+    /// </summary>
+    /// <param name="startVolume">The volume we want the fade to start at.</param>
+    /// <param name="endVolume">The volume we want the fade to end at.</param>
+    /// <param name="fadeInDuration">The time it takes to go from <paramref name="startVolume"/> to <paramref name="endVolume"/>.</param>
+    /// <param name="handler">The SoundHandler of the speaker you want to fade.</param>
     private IEnumerator FadeInSound(float startVolume, float endVolume, float fadeInDuration, SoundHandler handler)
     {
         float elapsed = 0f;
         while (elapsed < fadeInDuration)
         {
             if (!activeSpeakersDictionary.TryGetValue(handler.Id, out var entry)) { yield break; } // dobule checking it's still here.
-            elapsed += Time.unscaledDeltaTime;
+            if (entry.Speaker == null)
+            {
+                activeSpeakersDictionary.Remove(handler.Id);
+                Debug.LogWarning($"[SoundManager] trying to Fade In handler.id {handler.Id} but was null. Removed from activeSpeakersDictionary.");
+                yield break;
+            }
+            if (!entry.IsPaused) { elapsed += Time.unscaledDeltaTime; }
             entry.Speaker.volume = Mathf.Lerp(startVolume, endVolume, elapsed / fadeInDuration);
             yield return null;
         }
